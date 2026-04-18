@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Golf Radar</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f5f5;
+      color: #1a1a1a;
+      padding: 24px;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 24px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .card .label {
+      font-size: 12px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .card .value {
+      font-size: 32px;
+      font-weight: 700;
+      color: #1a1a1a;
+    }
+
+    .card .unit {
+      font-size: 14px;
+      color: #888;
+      margin-left: 4px;
+    }
+
+    .live-card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      margin-bottom: 24px;
+    }
+
+    .live-card h2 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ccc;
+    }
+
+    .dot.active {
+      background: #22c55e;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .live-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 12px;
+    }
+
+    .live-item .label {
+      font-size: 11px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .live-item .value {
+      font-size: 22px;
+      font-weight: 600;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    button {
+      padding: 10px 24px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    button:hover { opacity: 0.85; }
+
+    #btn-start {
+      background: #1a1a1a;
+      color: white;
+    }
+
+    #btn-stop {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    .shots-card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .shots-card h2 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th {
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #888;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    td {
+      padding: 12px 0;
+      border-bottom: 1px solid #f0f0f0;
+      color: #1a1a1a;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .no-shots {
+      text-align: center;
+      color: #888;
+      padding: 32px 0;
+      font-size: 14px;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #ccc;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 0;
+    }
+
+    .delete-btn:hover { color: #dc2626; }
+  </style>
+</head>
+<body>
+
+  <h1>⛳ Golf Radar</h1>
+
+  <div class="buttons">
+    <button id="btn-start" onclick="startRadar()">Start Radar</button>
+    <button id="btn-stop" onclick="stopRadar()">Stop Radar</button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="label">Total Shots</div>
+      <div class="value" id="stat-total">—</div>
+    </div>
+    <div class="card">
+      <div class="label">Avg Speed</div>
+      <div class="value" id="stat-avg">—<span class="unit">km/h</span></div>
+    </div>
+    <div class="card">
+      <div class="label">Fastest</div>
+      <div class="value" id="stat-max">—<span class="unit">km/h</span></div>
+    </div>
+    <div class="card">
+      <div class="label">Slowest</div>
+      <div class="value" id="stat-min">—<span class="unit">km/h</span></div>
+    </div>
+  </div>
+
+  <div class="live-card">
+    <h2><span class="dot" id="live-dot"></span> Live Reading</h2>
+    <div class="live-grid">
+      <div class="live-item">
+        <div class="label">Speed</div>
+        <div class="value" id="live-speed">—</div>
+      </div>
+      <div class="live-item">
+        <div class="label">Distance</div>
+        <div class="value" id="live-dist">—</div>
+      </div>
+      <div class="live-item">
+        <div class="label">Angle</div>
+        <div class="value" id="live-angle">—</div>
+      </div>
+      <div class="live-item">
+        <div class="label">Magnitude</div>
+        <div class="value" id="live-mag">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="shots-card">
+    <h2>Shot History</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Time</th>
+          <th>Peak Speed</th>
+          <th>Distance</th>
+          <th>Angle</th>
+          <th>Magnitude</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="shots-body">
+        <tr><td colspan="7" class="no-shots">No shots yet</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const API = window.location.origin;
+
+    async function startRadar() {
+      await fetch(`${API}/radar/start`, { method: 'POST' });
+    }
+
+    async function stopRadar() {
+      await fetch(`${API}/radar/stop`, { method: 'POST' });
+    }
+
+    async function deleteShot(id) {
+      await fetch(`${API}/shots/${id}`, { method: 'DELETE' });
+      loadShots();
+      loadStats();
+    }
+
+    async function loadStats() {
+      const res = await fetch(`${API}/shots/stats`);
+      const d = await res.json();
+      document.getElementById('stat-total').textContent = d.total_shots ?? '—';
+      document.getElementById('stat-avg').innerHTML = d.avg_speed_kmh != null ? `${d.avg_speed_kmh}<span class="unit">km/h</span>` : '—';
+      document.getElementById('stat-max').innerHTML = d.max_speed_kmh != null ? `${d.max_speed_kmh}<span class="unit">km/h</span>` : '—';
+      document.getElementById('stat-min').innerHTML = d.min_speed_kmh != null ? `${d.min_speed_kmh}<span class="unit">km/h</span>` : '—';
+    }
+
+    async function loadShots() {
+      const res = await fetch(`${API}/shots`);
+      const d = await res.json();
+      const tbody = document.getElementById('shots-body');
+
+      if (!d.shots || d.shots.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="no-shots">No shots yet</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = d.shots.map(s => `
+        <tr>
+          <td>${s.id}</td>
+          <td>${new Date(s.timestamp * 1000).toLocaleTimeString()}</td>
+          <td><strong>${s.peak_speed_kmh} km/h</strong></td>
+          <td>${s.distance_cm} cm</td>
+          <td>${s.angle_deg}°</td>
+          <td>${s.magnitude_db} dB</td>
+          <td><button class="delete-btn" onclick="deleteShot(${s.id})">✕</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function pollLive() {
+      try {
+        const res = await fetch(`${API}/radar/live`);
+        const d = await res.json();
+        const dot = document.getElementById('live-dot');
+
+        if (d.frame) {
+          dot.classList.add('active');
+          document.getElementById('live-speed').textContent = `${d.frame.speed_kmh} km/h`;
+          document.getElementById('live-dist').textContent = `${d.frame.distance_cm} cm`;
+          document.getElementById('live-angle').textContent = `${d.frame.angle_deg}°`;
+          document.getElementById('live-mag').textContent = `${d.frame.magnitude_db} dB`;
+        } else {
+          dot.classList.remove('active');
+          document.getElementById('live-speed').textContent = '—';
+          document.getElementById('live-dist').textContent = '—';
+          document.getElementById('live-angle').textContent = '—';
+          document.getElementById('live-mag').textContent = '—';
+        }
+      } catch(e) {}
+    }
+
+    // Poll live data every 300ms, stats and shots every 2s
+    setInterval(pollLive, 300);
+    setInterval(() => { loadShots(); loadStats(); }, 2000);
+
+    // Load on startup
+    loadStats();
+    loadShots();
+  </script>
+
+</body>
+</html>
